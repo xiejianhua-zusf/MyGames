@@ -1,0 +1,23 @@
+# 虚拟环境
+.venv/
+
+# IDE 配置
+.idea/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# 日志与系统文件
+*.log
+.DS_Store
+
+# 本地游戏存档（运行时自动生成）
+best_scores.json
+tetris_data.json
+
+# 个人截图与实验性 notebook
+扫雷.png
+扫雷高级记录图 2026-09-26 151133.png
+new315.ipynb
