@@ -13,7 +13,7 @@ import random
 import time
 import unittest
 
-from minesweeper_solver import neighbors, solve
+from games.minesweeper.solver import neighbors, solve
 
 
 def numbers_from_mines(rows, cols, mines):

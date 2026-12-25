@@ -11,24 +11,25 @@
 import json
 import re
 import sys
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFont, QGuiApplication, QKeySequence
+from PySide6.QtGui import QFont, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QGridLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QWidget,
 )
 
-from minesweeper_solver import neighbors as solver_neighbors, solve as solver_solve
-from minesweeper_theme import (
+from .solver import neighbors as solver_neighbors, solve as solver_solve
+from .theme import (
     CELL_QSS, DETONATED_QSS, FLAG_TEXT, HINT_GUESS_QSS, HINT_MINE_QSS,
     HINT_SAFE_QSS, MINE_QSS, MINE_TEXT, QUESTION_TEXT, REVEALED_QSS,
     REVEALED_ZERO_QSS, WRONG_FLAG_QSS, WRONG_FLAG_TEXT,
 )
-from models import CellState, GameState, GameStatus, InvalidConfig
-from paths import resolve_data_file
+from .models import CellState, GameState, GameStatus, InvalidConfig
+import scores
 
-# 最快纪录存档位置: 源码运行时与脚本同目录, 打包后落到用户数据目录
-BEST_FILE = resolve_data_file("best_scores.json", env_var="MYGAMES_DATA_DIR")
+BEST_FILE = scores.BEST_FILE
+ICON_FILE = Path(__file__).resolve().parent / "minesweeper_app.ico"
 
 DIFFICULTY_NAMES = {(9, 9, 10): "初级", (16, 16, 40): "中级", (16, 30, 99): "高级"}
 DIFFICULTY_PRESETS = (
@@ -126,6 +127,8 @@ class Minesweeper(QMainWindow):
         self._hint_timer.timeout.connect(self._hint_timeout)
 
         self.setWindowTitle("扫雷游戏")
+        if ICON_FILE.exists():
+            self.setWindowIcon(QIcon(str(ICON_FILE)))
         self.create_menu()
         self._build_status_bar()
         self.init_game(rows, cols, mines, seed=seed)
@@ -290,44 +293,12 @@ class Minesweeper(QMainWindow):
     # ---------- 最快纪录 ----------
 
     def load_best_scores(self):
-        """返回 (纪录字典, 是否丢弃了损坏数据)
-
-        原实现只在 JSON 语法错误时兜底: 顶层是列表会把窗口构造打崩,
-        数值被写成字符串会在胜利结算时抛 TypeError, 负数会永远显示成纪录。
-        """
-        if not BEST_FILE.exists():
-            return {}, False
-        try:
-            raw = json.loads(BEST_FILE.read_text(encoding='utf-8'))
-        except (OSError, json.JSONDecodeError):
-            return {}, True
-        if not isinstance(raw, dict):
-            return {}, True
-        clean, broken = {}, False
-        for key, value in raw.items():
-            if (isinstance(key, str) and SCORE_KEY_RE.match(key)
-                    and isinstance(value, int) and not isinstance(value, bool)
-                    and value > 0):
-                clean[key] = value
-            else:
-                broken = True
-        return clean, broken
+        """返回 (纪录字典, 是否丢弃了损坏数据), 读写统一成绩表的 minesweeper 分区"""
+        return scores.load_game_section("minesweeper", SCORE_KEY_RE.match, BEST_FILE)
 
     def save_best_scores(self):
-        """先写临时文件再替换, 避免写入中途被打断留下半截 JSON"""
-        tmp = BEST_FILE.with_name(BEST_FILE.name + '.tmp')
-        try:
-            BEST_FILE.parent.mkdir(parents=True, exist_ok=True)
-            tmp.write_text(json.dumps(self.best_scores, ensure_ascii=False, indent=2),
-                           encoding='utf-8')
-            tmp.replace(BEST_FILE)
-            return True
-        except OSError:
-            try:
-                tmp.unlink(missing_ok=True)
-            except OSError:
-                pass
-            return False
+        """只更新 minesweeper 分区, 保留其他游戏纪录; 原子写"""
+        return scores.set_game_scores("minesweeper", self.best_scores, BEST_FILE)
 
     def backup_best_scores(self):
         """存档损坏时留一份现场, 而不是直接覆盖掉用户的历史纪录"""

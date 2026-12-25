@@ -5,10 +5,11 @@
 .idea/
 .codebuddy/
 
-# Python 缓存
+# Python 缓存与测试临时目录
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.test-data/
 
 # 日志与系统文件
 *.log

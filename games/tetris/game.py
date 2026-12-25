@@ -9,11 +9,9 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel,
                                QMainWindow, QPushButton, QVBoxLayout, QWidget)
 
-from paths import resolve_data_file
+import scores
 
 BASE_DIR = Path(__file__).resolve().parent
-# 存档走 paths 解析: 源码运行时仍在脚本旁边, 打包后落到 %APPDATA% 避免记录丢失
-DATA_FILE = resolve_data_file("tetris_data.json", env_var="MYGAMES_DATA_DIR")
 ICON_FILE = BASE_DIR / "tetris_app.ico"
 
 BOARD_W = 10
@@ -286,8 +284,7 @@ class MainWindow(QMainWindow):
         if ICON_FILE.exists():
             self.setWindowIcon(QIcon(str(ICON_FILE)))
 
-        self.data = self.load_data()
-        self.high_score = int(self.data.get("high_score", 0))
+        self.high_score = scores.get_best("tetris") or 0
 
         root = QWidget()
         root.setStyleSheet("background:#0d1117;")
@@ -375,26 +372,11 @@ class MainWindow(QMainWindow):
         if score > self.high_score:
             self.high_score = score
             self.best_label.setText(f"最高分: {self.high_score}")
-            self.save_data()
+            scores.update_best("tetris", score)
 
     def restart_game(self):
         level = int(self.level_combo.currentText())
         self.board.start(level)
-
-    def load_data(self):
-        if not DATA_FILE.exists():
-            return {"high_score": 0}
-        try:
-            data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-            return data if isinstance(data, dict) else {"high_score": 0}
-        except (json.JSONDecodeError, OSError):
-            return {"high_score": 0}
-
-    def save_data(self):
-        payload = {
-            "high_score": self.high_score,
-        }
-        DATA_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def ensure_icon_file(path: Path):

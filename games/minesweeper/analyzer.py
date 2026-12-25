@@ -9,8 +9,8 @@ from pathlib import Path
 
 from PySide6.QtGui import QImage
 
-from minesweeper_solver import solve as solver_solve
-from minesweeper_theme import NUMBER_COLORS_RGB
+from .solver import solve as solver_solve
+from .theme import NUMBER_COLORS_RGB
 
 # 与 minesweeper.py 共用同一份配色 (minesweeper_theme), 不再各抄一份
 NUMBER_COLORS = NUMBER_COLORS_RGB

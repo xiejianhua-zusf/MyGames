@@ -12,7 +12,7 @@
 import random
 from enum import IntEnum
 
-from minesweeper_solver import neighbors
+from .solver import neighbors
 
 DIFFICULTIES = {
     'beginner': (9, 9, 10),

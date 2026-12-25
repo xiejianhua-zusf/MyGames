@@ -17,9 +17,9 @@ from pathlib import Path
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-import minesweeper as ms
-from minesweeper_theme import HINT_MINE_QSS
-from models import CellState, GameState, GameStatus, InvalidConfig
+from games.minesweeper import game as ms
+from games.minesweeper.theme import HINT_MINE_QSS
+from games.minesweeper.models import CellState, GameState, GameStatus, InvalidConfig
 
 APP = QApplication.instance() or QApplication([])
 
@@ -88,13 +88,14 @@ class ScoreFileRobustness(GuiTestCase):
         self.assertEqual(game.best_scores, {"9x9x10": 18})
 
     def test_valid_scores_survive_round_trip(self):
-        self.write_scores('{"9x9x10": 18, "16x16x40": 145}')
+        self.write_scores('{"minesweeper": {"9x9x10": 18, "16x16x40": 145}, "snake": {"best": 30}}')
         game = self.make_game()
         self.assertEqual(game.best_scores, {"9x9x10": 18, "16x16x40": 145})
         game.best_scores["16x30x99"] = 1224
         self.assertTrue(game.save_best_scores())
         self.assertEqual(json.loads(ms.BEST_FILE.read_text(encoding="utf-8")),
-                         {"9x9x10": 18, "16x16x40": 145, "16x30x99": 1224})
+                         {"minesweeper": {"9x9x10": 18, "16x16x40": 145, "16x30x99": 1224},
+                          "snake": {"best": 30}})
 
     def test_save_creates_no_leftover_tmp_file(self):
         game = self.make_game()

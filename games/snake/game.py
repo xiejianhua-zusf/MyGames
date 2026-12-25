@@ -1,8 +1,13 @@
 import sys
 import random
+from pathlib import Path
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QPainter, QColor, QFont, QKeyEvent
+from PySide6.QtGui import QPainter, QColor, QFont, QKeyEvent, QIcon
+
+import scores
+
+ICON_FILE = Path(__file__).resolve().parent / "snake_app.ico"
 
 
 CELL = 20          # pixels per grid cell
@@ -26,6 +31,8 @@ class SnakeGame(QWidget):
         self.next_direction = (1, 0)
         self.food = self._spawn_food()
         self.score = 0
+        self.best = scores.get_best("snake") or 0
+        self.new_record = False
         self.game_over = False
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -37,6 +44,19 @@ class SnakeGame(QWidget):
             if pos not in self.snake:
                 return pos
 
+    def _save_record(self):
+        """分数创新高时写入统一成绩表"""
+        if self.score > self.best:
+            self.best = self.score
+            self.new_record = True
+            scores.update_best("snake", self.score)
+
+    def _end_game(self):
+        self.game_over = True
+        self.timer.stop()
+        self._save_record()
+        self.update()
+
     def tick(self):
         if self.game_over:
             return
@@ -47,22 +67,19 @@ class SnakeGame(QWidget):
 
         # wall collision
         if not (0 <= new_head[0] < COLS and 0 <= new_head[1] < ROWS):
-            self.game_over = True
-            self.timer.stop()
-            self.update()
+            self._end_game()
             return
 
         # self collision (skip tail, it moves away unless food is eaten)
         if new_head in self.snake[:-1]:
-            self.game_over = True
-            self.timer.stop()
-            self.update()
+            self._end_game()
             return
 
         self.snake.insert(0, new_head)
 
         if new_head == self.food:
             self.score += 1
+            self._save_record()
             self.food = self._spawn_food()
             interval = max(40, SPEED - self.score * SPEEDUP)
             self.timer.setInterval(interval)
@@ -117,10 +134,10 @@ class SnakeGame(QWidget):
                 p.fillRect(sx * CELL + 2, sy * CELL + 2, CELL - 4, CELL - 4,
                            QColor(60, 160, 60))
 
-        # score
+        # score & best
         p.setPen(QColor(200, 200, 200))
         p.setFont(QFont("Consolas", 12))
-        p.drawText(8, 18, f"分数: {self.score}")
+        p.drawText(8, 18, f"分数: {self.score}    最高分: {self.best}")
 
         # game over overlay
         if self.game_over:
@@ -128,9 +145,12 @@ class SnakeGame(QWidget):
             p.fillRect(self.rect(), overlay)
             p.setPen(QColor(255, 255, 255))
             p.setFont(QFont("Consolas", 26, QFont.Bold))
-            p.drawText(self.rect(), Qt.AlignCenter, f"游戏结束\n分数: {self.score}")
+            text = f"游戏结束\n分数: {self.score}"
+            if self.new_record:
+                text += "\n🎉 新纪录！"
+            p.drawText(self.rect(), Qt.AlignCenter, text)
             p.setFont(QFont("Consolas", 14))
-            p.drawText(self.rect().adjusted(0, 60, 0, 0), Qt.AlignHCenter,
+            p.drawText(self.rect().adjusted(0, 80, 0, 0), Qt.AlignHCenter,
                        "按空格键重新开始")
 
 
@@ -138,6 +158,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("贪吃蛇")
+        if ICON_FILE.exists():
+            self.setWindowIcon(QIcon(str(ICON_FILE)))
         self.setFixedSize(COLS * CELL + 2, ROWS * CELL + 2)
         self.game = SnakeGame()
         self.setCentralWidget(self.game)
@@ -151,8 +173,12 @@ def create_window(on_close=None):
     return win
 
 
-if __name__ == "__main__":
+def main():
     app = QApplication(sys.argv)
     win = create_window()
     win.show()
     sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
