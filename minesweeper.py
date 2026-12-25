@@ -652,6 +652,14 @@ class Minesweeper(QMainWindow):
         return box.clickedButton() is restart_btn
 
 
+def create_window(on_close=None):
+    win = Minesweeper()
+    win.setAttribute(Qt.WA_DeleteOnClose)
+    if on_close:
+        win.destroyed.connect(on_close)
+    return win
+
+
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Minesweeper")

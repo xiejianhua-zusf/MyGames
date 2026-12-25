@@ -4,52 +4,77 @@ import sys
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QApplication, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget,
+    QApplication, QFrame, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget,
 )
 
+import minesweeper
 import snake
 import tetris
-from minesweeper import Minesweeper
 
 
-def _create_minesweeper(on_close=None):
-    """扫雷没有 create_window, 这里补齐与其他模块一致的窗口约定。"""
-    win = Minesweeper()
-    win.setAttribute(Qt.WA_DeleteOnClose)
-    if on_close:
-        win.destroyed.connect(on_close)
-    return win
-
-
+# (游戏名称, 说明, 窗口工厂, 按钮主色, 悬停色)
 GAMES = (
-    ("贪吃蛇", "经典贪吃蛇，吃食物变长，撞墙或撞到自身结束", snake.create_window),
-    ("俄罗斯方块", "下落方块拼行消除，支持暂停与键位设置", tetris.create_window),
-    ("扫雷", "推理排雷，内置提示与求解器，支持三种难度", _create_minesweeper),
+    ("贪吃蛇", "经典贪吃蛇，吃食物变长，撞墙或撞到自身结束", snake.create_window, "#2e7d32", "#43a047"),
+    ("俄罗斯方块", "下落方块拼行消除，支持暂停与键位设置", tetris.create_window, "#1565c0", "#1e88e5"),
+    ("扫雷", "推理排雷，内置提示与求解器，支持三种难度", minesweeper.create_window, "#c62828", "#e53935"),
 )
+
+CARD_QSS = """
+QFrame#gameCard {
+    background-color: #fafafa;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+}
+"""
+DESC_QSS = "color: #666666; font-size: 11px;"
+
+
+def _button_qss(color, hover):
+    return (
+        f"QPushButton {{ background-color: {color}; color: white; border: none; "
+        f"border-radius: 8px; padding: 12px 16px; font-size: 15px; font-weight: bold; }}"
+        f"QPushButton:hover {{ background-color: {hover}; }}"
+        f"QPushButton:pressed {{ padding: 13px 15px 11px 17px; }}"
+    )
 
 
 class GameCenter(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("MyGames - 小游戏合集")
-        self.setFixedSize(360, 320)
+        self.setFixedSize(390, 460)
         self._active_window = None
 
         central = QWidget()
         layout = QVBoxLayout(central)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(12)
 
         title = QLabel("选择一个小游戏")
         title.setAlignment(Qt.AlignCenter)
-        title.setFont(QFont("Microsoft YaHei UI", 16, QFont.Bold))
+        title.setFont(QFont("Microsoft YaHei UI", 17, QFont.Bold))
         layout.addWidget(title)
 
-        for name, desc, factory in GAMES:
-            btn = QPushButton(f"{name}\n{desc}")
-            btn.setMinimumHeight(64)
+        for name, desc, factory, color, hover in GAMES:
+            card = QFrame()
+            card.setObjectName("gameCard")
+            card.setStyleSheet(CARD_QSS)
+            card_layout = QVBoxLayout(card)
+            card_layout.setContentsMargins(12, 12, 12, 12)
+            card_layout.setSpacing(8)
+
+            btn = QPushButton(name)
+            btn.setStyleSheet(_button_qss(color, hover))
             btn.clicked.connect(lambda _=False, f=factory: self.launch(f))
-            layout.addWidget(btn)
+
+            desc_label = QLabel(desc)
+            desc_label.setWordWrap(True)
+            desc_label.setAlignment(Qt.AlignCenter)
+            desc_label.setStyleSheet(DESC_QSS)
+
+            card_layout.addWidget(btn)
+            card_layout.addWidget(desc_label)
+            layout.addWidget(card)
 
         layout.addStretch()
         self.setCentralWidget(central)
