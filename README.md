@@ -3,12 +3,16 @@
 一个用 PySide6 写的桌面小游戏合集：贪吃蛇、俄罗斯方块、扫雷，外加一个扫雷截图分析器。
 
 ```
-python main.py            # 启动游戏中心 (贪吃蛇 / 俄罗斯方块)
+python main.py            # 启动游戏中心 (点选贪吃蛇 / 俄罗斯方块 / 扫雷)
 python minesweeper.py     # 直接启动扫雷
 python board_analyzer.py <截图路径>   # 从截图识别扫雷盘面并给出建议
 ```
 
-环境：Python 3.10+ 与 PySide6（仓库内已有 `.venv`，其中 PySide6 为 6.11.2）。
+环境：Python 3.10+ 与 PySide6。仓库不含虚拟环境，首次运行前请先安装依赖：
+
+```bash
+pip install PySide6
+```
 
 ## 扫雷模块结构
 
