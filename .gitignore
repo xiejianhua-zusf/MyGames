@@ -3,6 +3,7 @@
 
 # IDE 配置
 .idea/
+.codebuddy/
 
 # Python 缓存
 __pycache__/
