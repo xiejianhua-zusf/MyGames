@@ -342,9 +342,6 @@ class MainWindow(QMainWindow):
         control_hint.setWordWrap(True)
         control_hint.setStyleSheet("color:#8d9bb8;line-height:1.45;")
 
-        copyright_lable = QLabel('开发者：xiejianhua 2026/03')
-        copyright_lable.setStyleSheet("color:#8d9bb8;line-height:1.45;")
-
         side_layout.addStretch(1)
         side_layout.addWidget(self.status_label)
         side_layout.addStretch(1)
@@ -359,9 +356,7 @@ class MainWindow(QMainWindow):
         side_layout.addWidget(self.next_view, 0, Qt.AlignmentFlag.AlignHCenter)
         side_layout.addStretch(1)
         side_layout.addWidget(control_hint)
-        side_layout.addStretch(1)
-        side_layout.addWidget(copyright_lable)
-        side_layout.addStretch(1)
+        side_layout.addStretch(2)
 
         outer.addWidget(side, 0, Qt.AlignmentFlag.AlignTop)
 
